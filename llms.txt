@@ -1,0 +1,7 @@
+# laravel-database-truncation
+> Committed-visibility test databases for Laravel Rust 0.5 (crate `laravel-rust`).
+- TestDatabase::from_env() / ::new(url); .configure("app") goes in ApplicationBuilder::with_config; inside app.scope: database.run(async || { ... }).await creates + migrates + drops a unique database. .keep(), .without_migrations(), .name(), .url().
+- Truncation::new().connection(..).except([..]).only([..]).without_migrations().allow_any_database().run().await -> Result<usize>; truncate() = defaults. Migrates once per process, then truncates all tables except `migrations`; FK checks off; identities reset.
+- exclusive(key) -> Exclusive guard: cross-process lock for tests sharing one database.
+- Refuses databases whose name lacks "test" unless allow_any_database().
+- Do not combine with refresh_database().

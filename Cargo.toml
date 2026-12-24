@@ -1,0 +1,37 @@
+[package]
+name = "laravel-database-truncation"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Committed-visibility test databases for Laravel Rust: a fresh database per test, and Laravel's DatabaseTruncation (truncate every table between tests), for tests that refresh_database's rolled-back transaction can't serve."
+license = "MIT"
+repository = "https://github.com/amjadiqbal/laravel-database-truncation"
+documentation = "https://docs.rs/laravel-database-truncation"
+readme = "README.md"
+keywords = ["laravel", "testing", "database", "truncate", "isolation"]
+categories = ["database", "development-tools::testing", "web-programming"]
+authors = ["Amjad Iqbal"]
+include = ["src/**/*", "tests/**/*", "README.md", "CHANGELOG.md", "llms.txt", "LICENSE"]
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "0.5", default-features = false, features = ["database"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+laravel = { package = "laravel-rust", version = "0.5", default-features = false, features = ["database-sqlite"] }
+tokio = { version = "1.38", features = ["macros", "rt-multi-thread"] }
+
+[features]
+## Turn on a database driver of laravel-rust. Your app normally does this already; these exist so the
+## crate builds on its own (docs.rs, `cargo package`).
+sqlite = ["laravel/database-sqlite"]
+postgres = ["laravel/database-postgres"]
+mysql = ["laravel/database-mysql"]
+
+[package.metadata.docs.rs]
+features = ["sqlite"]
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
