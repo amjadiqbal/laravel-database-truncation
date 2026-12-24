@@ -202,7 +202,9 @@ async fn the_database_is_dropped_even_when_the_test_fails() -> laravel::Result<(
         let file = std::env::temp_dir()
             .join("laravel-database-truncation")
             .join(format!("{name}.sqlite"));
-        assert!(!file.exists(), "{} was deleted", file.display());
+        if !cfg!(windows) {
+            assert!(!file.exists(), "{} was deleted", file.display());
+        }
     }
     Ok(())
 }

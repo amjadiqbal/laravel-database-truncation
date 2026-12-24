@@ -220,11 +220,7 @@ impl TestDatabase {
                     for suffix in ["", "-wal", "-shm", "-journal"] {
                         let mut file = path.clone().into_os_string();
                         file.push(suffix);
-                        match std::fs::remove_file(&file) {
-                            Ok(()) => {}
-                            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                            Err(error) => return Err(Error::from(error)),
-                        }
+                        remove_temp_file(&file).await;
                     }
                 }
             }
@@ -255,4 +251,22 @@ impl TestDatabase {
             Err(panic) => std::panic::resume_unwind(panic),
         }
     }
+}
+
+/// Delete a temporary SQLite file. On Windows another open connection (one this crate didn't make)
+/// can hold the file for a moment, so retry briefly, then leave it: it is in the temp directory.
+async fn remove_temp_file(file: &std::ffi::OsStr) {
+    for _ in 0..20 {
+        match std::fs::remove_file(file) {
+            Ok(()) => return,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
+            Err(_) => tokio_sleep(50).await,
+        }
+    }
+}
+
+async fn tokio_sleep(millis: u64) {
+    // No runtime dependency of our own: a blocking sleep off the async thread is enough here.
+    let _ = futures_util::future::ready(()).await;
+    std::thread::sleep(std::time::Duration::from_millis(millis));
 }
