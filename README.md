@@ -1,5 +1,10 @@
 # laravel-database-truncation
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amjadiqbal/laravel-database-truncation/main/art/banner-dark.png">
+  <img alt="A chalkboard: the users and posts tables wiped clean, countries kept with except(), and the migrations table boxed with DO NOT ERASE" src="https://raw.githubusercontent.com/amjadiqbal/laravel-database-truncation/main/art/banner-light.png">
+</picture>
+
 Test databases whose writes **really commit**, for [Laravel Rust](https://github.com/laravel/rust-framework).
 
 [![crates.io](https://img.shields.io/crates/v/laravel-database-truncation.svg)](https://crates.io/crates/laravel-database-truncation)

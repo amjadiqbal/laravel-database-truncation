@@ -1,0 +1,133 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fam;src:url(fonts/familjen-grotesk-latin-700-normal.woff2)}
+@font-face{font-family:Hand;src:url(fonts/kalam-latin-400-normal.woff2)}
+@font-face{font-family:Hand;font-weight:700;src:url(fonts/kalam-latin-700-normal.woff2)}
+@font-face{font-family:Mono;src:url(fonts/chivo-mono-latin-400-normal.woff2)}
+html,body{margin:0;padding:0;overflow:hidden}
+svg{display:block}
+</style>
+<script src="vendor/rough.js"></script>
+</head><body>
+<svg id="s" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const q = new URLSearchParams(location.search);
+const view = q.get('view') || 'hero';      // hero | card
+const theme = q.get('theme') || 'dark';    // dark = chalkboard, light = whiteboard
+const W = 1280, H = view === 'card' ? 640 : 480;
+const T = theme === 'dark'
+  ? { board:'#1E2B24', ink:'#F1F4EE', accent:'#8FE3C9', dust:'#F1F4EE', dustA:0.10, frame:'#AEB6B1', frameDark:'#7F8983', label:'#F7F8F5', labelInk:'#1E2B24' }
+  : { board:'#F3F5F2', ink:'#1E2B24', accent:'#00838A', dust:'#1E2B24', dustA:0.06, frame:'#C3CAC6', frameDark:'#98A29C', label:'#1E2B24', labelInk:'#F3F5F2' };
+const s = document.getElementById('s');
+s.setAttribute('width', W); s.setAttribute('height', H); s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (n, a = {}, p = s) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const rc = rough.svg(s);
+
+// chalk grain: break up strokes a little so they read as chalk/marker, not vector
+const defs = el('defs');
+const f = el('filter', { id:'chalk', x:'-5%', y:'-5%', width:'110%', height:'110%' }, defs);
+el('feTurbulence', { type:'fractalNoise', baseFrequency: theme === 'dark' ? 1.4 : 0.9, numOctaves:2, seed:7, result:'n' }, f);
+el('feColorMatrix', { in:'n', type:'matrix', values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6', result:'m' }, f);
+el('feComposite', { in:'SourceGraphic', in2:'m', operator:'in' }, f);
+const smudge = el('filter', { id:'smudge', x:'-10%', y:'-30%', width:'120%', height:'160%' }, defs);
+el('feTurbulence', { type:'fractalNoise', baseFrequency:'0.012 0.09', numOctaves:3, seed:3, result:'n' }, smudge);
+el('feDisplacementMap', { in:'SourceGraphic', in2:'n', scale:38 }, smudge);
+el('feGaussianBlur', { stdDeviation:5 }, smudge);
+
+// board + aluminium frame and chalk tray
+const trayH = view === 'card' ? 92 : 74;
+el('rect', { x:0, y:0, width:W, height:H, fill:T.frame });
+el('rect', { x:14, y:14, width:W-28, height:H-trayH-14, fill:T.board });
+el('rect', { x:0, y:H-trayH, width:W, height:trayH, fill:T.frame });
+el('rect', { x:0, y:H-trayH, width:W, height:6, fill:T.frameDark });
+
+const g = el('g', { filter:'url(#chalk)' });
+const R = (n, opt = {}) => g.appendChild(n);
+const o = (extra = {}) => Object.assign({ stroke:T.ink, strokeWidth:2.2, roughness:1.3, bowing:1.2, seed:11 }, extra);
+const text = (x, y, str, size, opt = {}) => {
+  const t = el('text', Object.assign({ x, y, fill:T.ink, 'font-family':'Hand', 'font-size':size }, opt), g);
+  t.textContent = str; return t;
+};
+
+// one chalk table: header kept, rows given
+function table(x, y, name, cols, widths, rows, seed, rot = 0) {
+  const tg = el('g', { transform:`rotate(${rot} ${x} ${y})` }, g);
+  const rowH = 34, w = widths.reduce((a, b) => a + b, 0);
+  const t = el('text', { x, y:y-12, fill:T.accent, 'font-family':'Hand', 'font-weight':700, 'font-size':28 }, tg); t.textContent = name;
+  tg.appendChild(rc.rectangle(x, y, w, rowH * (rows.length + 1), o({ seed })));
+  tg.appendChild(rc.line(x, y + rowH, x + w, y + rowH, o({ seed:seed+1 })));
+  let cx = x; widths.slice(0, -1).forEach((cw, i) => { cx += cw; tg.appendChild(rc.line(cx, y, cx, y + rowH * (rows.length + 1), o({ seed:seed+2+i, strokeWidth:1.6 }))); });
+  const put = (vals, ry, op) => { let tx = x + 10; vals.forEach((v, i) => { const e = el('text', { x:tx, y:ry, fill:T.ink, 'font-family':'Hand', 'font-size':22, opacity:op }, tg); e.textContent = v; tx += widths[i]; }); };
+  put(cols, y + 24, 1);
+  rows.forEach((r, i) => put(r.vals, y + rowH * (i + 1) + 24, r.op ?? 1));
+  return { x, y, w, h: rowH * (rows.length + 1) };
+}
+
+const card = view === 'card';
+// the tables from the crate's own test migration (users, posts, countries)
+const ghost = 0.16;
+const u = table(card ? 70 : 64, card ? 92 : 78, 'users', ['id', 'name'], [56, 120],
+  [{ vals:['1', 'ada'], op:ghost }, { vals:['2', 'grace'], op:ghost }, { vals:['3', 'linus'], op:ghost }], 21, -1.2);
+const p = table(card ? 310 : 300, card ? 120 : 96, 'posts', ['id', 'user_id', 'title'], [56, 100, 120],
+  [{ vals:['1', '1', 'hello'], op:ghost }, { vals:['2', '3', 'again'], op:ghost }], 31, 0.8);
+const c = table(card ? 70 : 590, card ? 352 : 96, 'countries', ['code', 'name'], [76, 150],
+  [{ vals:['PK', 'Pakistan'] }, { vals:['NZ', 'New Zealand'] }], 41, -0.6);
+
+// the eraser swipe: a wide dusty band across users + posts
+const sw = el('g', { filter:'url(#smudge)', opacity:1 });
+const band = (y0, y1, x0, x1, a) => el('path', { d:`M${x0},${y0} C${x0+200},${y0-18} ${x1-260},${y0+14} ${x1},${y0-6} L${x1+6},${y1-4} C${x1-260},${y1+20} ${x0+220},${y1-10} ${x0-4},${y1} Z`, fill:T.dust, 'fill-opacity':a }, sw);
+const bx0 = card ? 40 : 34, bx1 = card ? 640 : 610;
+band(card ? 140 : 118, card ? 214 : 186, bx0, bx1, T.dustA);
+band(card ? 196 : 168, card ? 262 : 226, bx0 + 20, bx1 - 30, T.dustA * 0.8);
+s.insertBefore(sw, g);
+
+// notes on the wipe
+text(card ? 420 : 380, card ? 300 : 262, 'ids restart at 1', 24, { transform:`rotate(-3 380 262)` });
+g.appendChild(rc.line(card ? 412 : 372, card ? 306 : 268, card ? 360 : 330, card ? 252 : 228, o({ seed:51, strokeWidth:1.8 })));
+
+// countries is spared with except(); a tick and a note
+const ex0 = card ? c.x + 240 : c.x + 40, ey0 = card ? c.y + 64 : c.y + c.h + 40;
+text(ex0, ey0, 'kept: except()', 22, { fill:T.accent });
+g.appendChild(rc.linearPath([[ex0 - 30, ey0 - 8], [ex0 - 20, ey0 + 4], [ex0 - 2, ey0 - 18]], o({ seed:61, stroke:T.accent })));
+
+// migrations: boxed twice, DO NOT ERASE
+const mx = card ? 690 : 900, my = card ? 110 : 96, mw = card ? 520 : 316, mh = card ? 140 : 156;
+text(mx + 14, my - 12, 'migrations', 28, { fill:T.accent, 'font-weight':700 });
+g.appendChild(rc.rectangle(mx, my, mw, mh, o({ seed:71 })));
+g.appendChild(rc.rectangle(mx - 10, my - 46, mw + 20, mh + 58, o({ seed:72, stroke:T.accent, strokeWidth:2.6 })));
+const mig = el('text', { x:mx + 14, y:my + 34, fill:T.ink, 'font-family':'Mono', 'font-size': card ? 17 : 12 }, g);
+mig.textContent = '2026_12_24_000000_create_users_and_posts';
+text(mx + 14, my + 66, 'batch 1', 20, { opacity:0.8 });
+const dne = text(mx + (card ? 120 : 26), my + mh - 22, 'DO NOT ERASE', card ? 54 : 44, { fill:T.accent, 'font-weight':700, transform:`rotate(-4 ${mx} ${my + mh})` });
+
+// the real call, chalked in mono
+const codeY = card ? 500 : 372, codeX = card ? 690 : 64;
+const code = el('text', { x:codeX, y:codeY, fill:T.ink, 'font-family':'Mono', 'font-size': card ? 26 : 22 }, g);
+code.textContent = 'truncate().await?;';
+text(codeX, codeY + (card ? 0 : 0) - (card ? 40 : 34), card ? 'before each test that shares the database:' : 'before each shared-database test:', card ? 22 : 20, { opacity:0.75 });
+
+// the felt eraser on the tray, a little crooked
+const ex = card ? 1060 : 1020, ey = H - trayH - 26;
+const er = el('g', { transform:`rotate(-7 ${ex} ${ey})` });
+el('rect', { x:ex, y:ey, width:150, height:30, rx:3, fill: theme === 'dark' ? '#D7DCD9' : '#2E3A33' }, er);
+el('rect', { x:ex, y:ey + 22, width:150, height:10, fill: theme === 'dark' ? '#4A5550' : '#8C9691' }, er);
+// a stub of chalk
+el('rect', { x:ex - 90, y:H - trayH - 6, width:46, height:9, rx:4, fill: theme === 'dark' ? '#F1F4EE' : '#00838A', transform:`rotate(3 ${ex-90} ${H-trayH})` });
+
+// the label on the tray: the crate's name, as a printed strip
+const lx = card ? 60 : 40, ly = H - trayH + (card ? 20 : 16), lh = card ? 56 : 44;
+const lab = el('g', { transform:`rotate(-0.8 ${lx} ${ly})` });
+const name = el('text', { x:lx + 18, y:ly + lh * 0.72, fill:T.labelInk, 'font-family':'Fam', 'font-size': card ? 38 : 30 });
+name.textContent = 'laravel-database-truncation';
+document.fonts.ready.then(() => {
+  const bb = name.getBBox();
+  const r = el('rect', { x:lx, y:ly, width:bb.width + 36, height:lh, fill:T.label });
+  lab.appendChild(r); lab.appendChild(name);
+  // maker's mark, bottom right on the tray
+  const mk = el('text', { x:W - 34, y:H - trayH / 2 + 6, fill: theme === 'dark' ? '#1E2B24' : '#1E2B24', 'font-family':'Mono', 'font-size':14, 'text-anchor':'end' });
+  mk.textContent = 'amjadiqbal / rust — No. 04';
+  document.body.dataset.ready = '1';
+});
+</script></body></html>

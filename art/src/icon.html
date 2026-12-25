@@ -1,0 +1,18 @@
+<!doctype html><html><head><style>html,body{margin:0;background:transparent}</style><script src="vendor/rough.js"></script></head><body>
+<svg id="s" width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+<defs><filter id="chalk"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 1.7" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
+<filter id="sm" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.015 0.1" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="30"/><feGaussianBlur stdDeviation="6"/></filter></defs>
+<rect x="16" y="16" width="480" height="480" rx="56" fill="#1E2B24"/>
+</svg>
+<script>
+const s=document.getElementById('s'),NS='http://www.w3.org/2000/svg',rc=rough.svg(s);
+const g=document.createElementNS(NS,'g');g.setAttribute('filter','url(#chalk)');
+const o=(x)=>Object.assign({stroke:'#F1F4EE',strokeWidth:12,roughness:1.4,bowing:1.4,seed:5},x);
+// smear across the rows
+const sm=document.createElementNS(NS,'path');sm.setAttribute('d','M60,250 C200,230 330,262 460,240 L462,400 C330,420 200,392 58,410 Z');sm.setAttribute('fill','#F1F4EE');sm.setAttribute('fill-opacity','0.12');sm.setAttribute('filter','url(#sm)');s.appendChild(sm);
+g.appendChild(rc.rectangle(100,110,312,300,o({seed:9})));
+g.appendChild(rc.rectangle(104,114,304,92,o({fill:'#8FE3C9',fillStyle:'solid',stroke:'#8FE3C9',seed:3})));
+g.appendChild(rc.line(220,110,222,410,o({seed:12,strokeWidth:9})));
+g.appendChild(rc.line(100,308,412,304,o({seed:14,strokeWidth:6,stroke:'rgba(241,244,238,0.35)'})));
+s.appendChild(g);document.body.dataset.ready='1';
+</script></body></html>
