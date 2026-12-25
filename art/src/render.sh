@@ -4,9 +4,10 @@ set -e
 C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 SRC="$(cd art/src && pwd)"; OUT="$(cd art && pwd)"
 shot() { "$C" --headless=new --disable-gpu --hide-scrollbars --allow-file-access-from-files \
-  --virtual-time-budget=4000 --default-background-color=00000000 --force-device-scale-factor="$4" \
+  --virtual-time-budget=3000 --force-device-scale-factor="$4" \
   --window-size="$2" --screenshot="$OUT/$3" "file://$SRC/$5?$1" 2>/dev/null; }
-shot "view=hero&theme=dark"  1280,480 banner-dark.png    2 board.html
-shot "view=hero&theme=light" 1280,480 banner-light.png   2 board.html
-shot "view=card&theme=dark"  1280,640 social-preview.png 1 board.html
-shot ""                      512,512  icon.png           1 icon.html
+shot "view=hero&theme=dark"  1280,480 banner-dark.png    2 record.html
+shot "view=hero&theme=light" 1280,480 banner-light.png   2 record.html
+shot "view=card&theme=dark"  1280,640 social-preview.png 1 record.html
+# Icon: transparent rounded tile, rendered with the logo-design skill renderer (cairosvg/rsvg).
+python3 "$HOME/.claude/skills/logo-design/scripts/render_png.py" "$SRC/icon.svg" --out-dir "$OUT" --size 512 >/dev/null

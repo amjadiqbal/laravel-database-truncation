@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BS;src:url(fonts/BigShoulders-Bold.ttf)}
+@font-face{font-family:JL;src:url(fonts/Jura-Light.ttf)}
+@font-face{font-family:JM;src:url(fonts/Jura-Medium.ttf)}
+@font-face{font-family:DM;src:url(fonts/DMMono-Regular.ttf)}
+html,body{margin:0;overflow:hidden}svg{display:block}
+</style></head><body><svg id="s" xmlns="http://www.w3.org/2000/svg"></svg><script>
+const q=new URLSearchParams(location.search),view=q.get('view')||'hero',theme=q.get('theme')||'dark';
+const W=1280,H=view==='card'?640:480,card=view==='card';
+const T=theme==='dark'?{bg:'#1D3A8A',ink:'#EAF0FF',dim:'#6F86C6',sig:'#FFE14D',sigInk:'#1D3A8A'}
+                      :{bg:'#EAF0FF',ink:'#1D3A8A',dim:'#A9B8E0',sig:'#FFE14D',sigInk:'#1D3A8A'};
+const s=document.getElementById('s');s.setAttribute('width',W);s.setAttribute('height',H);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+const el=(n,a,p=s)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const tx=(x,y,t,f,sz,a={})=>{const e=el('text',Object.assign({x,y,fill:T.ink,'font-family':f,'font-size':sz},a));e.textContent=t;return e};
+el('rect',{x:0,y:0,width:W,height:H,fill:T.bg});
+const M=card?56:48;
+// title plate
+tx(M,M+(card?52:36),'laravel-database-truncation','BS',card?62:42,{'letter-spacing':'0.5'});
+tx(card?M:M+560,M+(card?84:34),'Interval record · four tables observed across four tests','JL',card?19:15,{'letter-spacing':'1'});
+// record geometry
+const sq=card?24:16,gp=card?6:5,cols=4,slots=6,colW=slots*(sq+gp)-gp,gut=card?60:52;
+const rx0=card?M+150:M+150, ry0=card?M+190:M+128;
+const rowH=card?72:56;
+const rows=[{n:'users',v:[3,1,5,2]},{n:'posts',v:[2,0,4,6]},{n:'countries',v:[2,2,2,2],kept:1},{n:'migrations',v:[1,1,1,1],keep:1}];
+for(let c=0;c<cols;c++){const x=rx0+c*(colW+gut);tx(x,ry0-18,'test 0'+(c+1),'JM',card?15:13,{'letter-spacing':'1.5',fill:T.dim})}
+rows.forEach((r,i)=>{
+  const y=ry0+i*rowH;
+  tx(rx0-18,y+sq-1,r.n,'JL',card?17:15,{'text-anchor':'end'});
+  if(r.keep){ // runs unbroken through every reset
+    el('rect',{x:rx0,y,width:cols*colW+(cols-1)*gut,height:sq,fill:T.sig});
+    return;}
+  if(r.kept) tx(rx0+cols*colW+(cols-1)*gut+16,y+sq-2,'except()','DM',card?13:11,{fill:T.dim});
+  for(let c=0;c<cols;c++){const x0=rx0+c*(colW+gut);
+    for(let k=0;k<slots;k++){const x=x0+k*(sq+gp),on=k<r.v[c];
+      el('rect',on?{x,y,width:sq,height:sq,fill:T.ink}:{x:x+.75,y:y+.75,width:sq-1.5,height:sq-1.5,fill:'none',stroke:T.dim,'stroke-width':1.5});}
+    if(r.v[c]&&!r.kept) tx(x0,y+sq+(card?17:15),'id 1','DM',card?11:10,{fill:T.dim});
+  }
+});
+// the resets: one yellow bar in each gutter, users+posts rows only
+const yT=ry0-6,yB=ry0+2*rowH-rowH+sq+20;
+for(let c=0;c<cols-1;c++){const gx=rx0+(c+1)*colW+c*gut+gut/2-2;el('rect',{x:gx,y:yT,width:4,height:yB-yT,fill:T.sig})}
+tx(rx0+colW+gut/2,yT-30,'truncate()','DM',card?13:11,{'text-anchor':'middle',fill:theme==='dark'?T.sig:T.ink});
+// footer: the one real line + maker's mark
+const fy=H-M;
+tx(M,fy,'truncate().await?;   // empties every table but migrations','DM',card?17:14);
+tx(W-M,fy,'amjadiqbal / rust — No. 04','DM',card?12:11,{'text-anchor':'end',fill:T.dim});
+document.fonts.ready.then(()=>document.body.dataset.ready=1);
+</script></body></html>
